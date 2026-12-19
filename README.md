@@ -12,7 +12,7 @@ A responsive education website for Class 9 and Class 10 students across the eigh
 - Daily Practice and Online Examinations
 - Open Academic Olympiad
 - Leaderboard, Results, Contact
-- Login and Registration previews
+- Supabase-backed Login and Registration (after configuration)
 
 ### Student portal previews
 - Dashboard, Profile, Learning Resources
@@ -43,7 +43,7 @@ The browser configuration file is `assets/js/config.js`. It must contain only th
 
 ## Important implementation status
 
-This repository currently contains a frontend prototype. Login, registration, student records, resource uploads, assessments, results, Olympiad registrations, payments and admin actions are **not connected to a backend**. Student and admin pages are previews only. Do not enter real personal information or passwords.
+This repository is in staged development. Supabase Auth and the initial database/RLS foundation have been added, but they do not become live until the project URL and public key are configured and the SQL schema is run. Resource management, student administration, interactive assessments, published results, Olympiad registrations, payments and certificates are not yet implemented. Do not enter real student records or run real assessments yet.
 
 Before launch:
 1. Configure Supabase Auth and database tables.
