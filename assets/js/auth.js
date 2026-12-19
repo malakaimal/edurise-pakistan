@@ -1,0 +1,34 @@
+(() => {
+  const cfg=window.EDURISE_CONFIG||{};
+  const ready=cfg.SUPABASE_URL&&!cfg.SUPABASE_URL.includes("YOUR_PROJECT_REF")&&cfg.SUPABASE_ANON_KEY&&!cfg.SUPABASE_ANON_KEY.includes("YOUR_SUPABASE");
+  const root=document.getElementById("app-main");
+  const page=root?.dataset.page||"";
+  const configured=ready&&window.supabase?.createClient;
+  const client=configured?window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY):null;
+  const escapeHTML=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const message=(el,text,kind="info")=>{el.textContent=text;el.className="auth-message "+kind;};
+  const panel=()=>root?.querySelector(".form-panel");
+  const configNotice=()=>'<div class="notice-panel auth-setup"><span>!</span><p><strong>Account services are not configured yet.</strong><br>The site owner must add the Supabase Project URL and public anon/publishable key in <code>assets/js/config.js</code>, then run <code>supabase/schema.sql</code> in the Supabase SQL Editor. Never add a service-role key here.</p></div>';
+  if((page==="login"||page==="register")&&!configured){
+    const p=panel();if(p)p.insertAdjacentHTML("afterend",configNotice());
+    return;
+  }
+  if(page==="login"&&configured){
+    const p=panel();if(!p)return;
+    p.innerHTML='<label for="auth-email">Email address</label><input id="auth-email" type="email" autocomplete="email" required placeholder="student@example.com"><label for="auth-password">Password</label><input id="auth-password" type="password" autocomplete="current-password" required minlength="8" placeholder="Your password"><button class="button button-primary" id="auth-submit" type="button">Sign in</button><p class="auth-message" role="status" aria-live="polite"></p><small>Use the email address and password you registered with.</small><p>New to EduRise? <a href="register.html">Create a student account ↗</a></p>';
+    const btn=p.querySelector("#auth-submit"),status=p.querySelector(".auth-message");
+    btn.addEventListener("click",async()=>{btn.disabled=true;btn.textContent="Signing in…";try{const {data,error}=await client.auth.signInWithPassword({email:p.querySelector("#auth-email").value.trim(),password:p.querySelector("#auth-password").value});if(error)throw error;const {data:profile}=await client.from("profiles").select("role").eq("id",data.user.id).maybeSingle();location.href=profile?.role==="admin"?"admin/dashboard.html":"student/dashboard.html";}catch(e){message(status,e.message||"Unable to sign in.","error");}finally{btn.disabled=false;btn.textContent="Sign in";}});
+  }
+  if(page==="register"&&configured){
+    const p=panel();if(!p)return;
+    const boards=["Peshawar","Mardan","Swat","Abbottabad","Bannu","Kohat","Malakand","Dera Ismail Khan"];
+    p.innerHTML='<label for="auth-name">Full name</label><input id="auth-name" autocomplete="name" required maxlength="100" placeholder="Student full name"><label for="auth-email">Email address</label><input id="auth-email" type="email" autocomplete="email" required placeholder="student@example.com"><label for="auth-board">BISE board</label><select id="auth-board" required><option value="">Select your board</option>'+boards.map(b=>'<option>'+b+'</option>').join("")+'</select><label for="auth-class">Class</label><select id="auth-class" required><option value="">Select class</option><option value="9">Class 9</option><option value="10">Class 10</option></select><label for="auth-password">Create password</label><input id="auth-password" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters"><button class="button button-primary" id="auth-submit" type="button">Create student account</button><p class="auth-message" role="status" aria-live="polite"></p><small>Use an email you can access. A confirmation email may be required before signing in.</small><p>Already registered? <a href="login.html">Sign in ↗</a></p>';
+    const btn=p.querySelector("#auth-submit"),status=p.querySelector(".auth-message");
+    btn.addEventListener("click",async()=>{const name=p.querySelector("#auth-name").value.trim(),email=p.querySelector("#auth-email").value.trim(),board=p.querySelector("#auth-board").value,grade=p.querySelector("#auth-class").value,password=p.querySelector("#auth-password").value;if(!name||!email||!board||!grade||password.length<8){message(status,"Complete every field. Password must be at least 8 characters.","error");return;}btn.disabled=true;btn.textContent="Creating account…";try{const {data,error}=await client.auth.signUp({email,password,options:{data:{full_name:name,board,class_level:Number(grade)}}});if(error)throw error;if(data.session){message(status,"Account created. Opening your student dashboard…","success");location.href="student/dashboard.html";}else{message(status,"Account created. Check your email for the confirmation link, then sign in.","success");}}catch(e){message(status,e.message||"Unable to create account.","error");}finally{btn.disabled=false;btn.textContent="Create student account";}});
+  }
+  if(page.startsWith("student/")||page.startsWith("admin/")){
+    if(!configured){const p=document.createElement("div");p.className="container";p.innerHTML=configNotice();root?.prepend(p);return;}
+    client.auth.getSession().then(async({data})=>{const user=data.session?.user;if(!user){location.href="../login.html";return;}const {data:profile,error}=await client.from("profiles").select("full_name,role,board,class_level").eq("id",user.id).maybeSingle();if(error||!profile){root.innerHTML='<div class="container page-loading"><h1>Profile unavailable</h1><p>Please sign out and contact the platform administrator.</p></div>';return;}if(page.startsWith("admin/")&&profile.role!=="admin"){location.href="../student/dashboard.html";return;}if(page==="student/dashboard"){const h=root.querySelector(".page-hero p");if(h)h.textContent="Welcome, "+(profile.full_name||user.email)+". Your learning space is ready.";const stats=root.querySelector(".stats-grid");if(stats)stats.insertAdjacentHTML("afterend",'<p class="auth-account-note">Signed in as '+escapeHTML(user.email)+' · Class '+escapeHTML(profile.class_level||"not set")+' · BISE '+escapeHTML(profile.board||"not set")+'</p>');}});
+  }
+  document.querySelectorAll(".nav-actions").forEach(async box=>{if(!configured)return;const {data}=await client.auth.getSession();if(data.session){const a=box.querySelector('a[href*="login.html"]');if(a){a.textContent="Sign out";a.href="#signout";a.addEventListener("click",async e=>{e.preventDefault();await client.auth.signOut();location.href=page.startsWith("student/")||page.startsWith("admin/")?"../login.html":"login.html";});}}});
+})();
