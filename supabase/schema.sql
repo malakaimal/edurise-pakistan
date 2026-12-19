@@ -124,9 +124,10 @@ drop policy if exists "resources admin manage" on public.resources;
 create policy "resources admin manage" on public.resources for all to authenticated
 using (public.is_edurise_admin()) with check (public.is_edurise_admin());
 
+-- Deliberately do not grant students direct SELECT access to questions.
+-- The correct_option field is an answer key. Student quiz delivery must use
+-- a trusted server-side function that omits the answer key until submission.
 drop policy if exists "questions published read" on public.questions;
-create policy "questions published read" on public.questions for select to authenticated
-using (published=true or public.is_edurise_admin());
 drop policy if exists "questions admin manage" on public.questions;
 create policy "questions admin manage" on public.questions for all to authenticated
 using (public.is_edurise_admin()) with check (public.is_edurise_admin());
