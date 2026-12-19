@@ -30,6 +30,17 @@ A responsive education website for Class 9 and Class 10 students across the eigh
 - Planned file storage: Supabase Storage
 - Static hosting option: GitHub Pages
 
+## Supabase foundation
+
+The repository now includes:
+- Supabase email/password registration and sign-in UI (requires project configuration).
+- Automatic student profile creation from Auth metadata.
+- Student/admin route checks.
+- Initial PostgreSQL schema and Row Level Security policies in `supabase/schema.sql`.
+- Setup steps in `SUPABASE_SETUP.md`.
+
+The browser configuration file is `assets/js/config.js`. It must contain only the Supabase project URL and public anon/publishable key. Never commit a service-role key or other secret.
+
 ## Important implementation status
 
 This repository currently contains a frontend prototype. Login, registration, student records, resource uploads, assessments, results, Olympiad registrations, payments and admin actions are **not connected to a backend**. Student and admin pages are previews only. Do not enter real personal information or passwords.
